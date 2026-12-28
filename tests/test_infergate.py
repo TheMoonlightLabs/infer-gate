@@ -77,5 +77,31 @@ class TestInferGateCore(unittest.TestCase):
         md = format_markdown_diff(diff_fail)
         self.assertIn("InferGate Inference SLO Gate: **FAIL**", md)
 
+    def test_adapters_vllm_and_sglang(self):
+        # Raw vllm bench serve arrays
+        vllm_raw = {
+            "metadata": {"engine": "vllm"},
+            "ttfts": [0.12, 0.14, 0.15, 0.13], # in seconds
+            "latencies": [1.2, 1.3, 1.4, 1.25],
+            "itls": [0.02, 0.021, 0.019, 0.022],
+            "generated_tokens": [50, 52, 48, 51]
+        }
+        res_vllm = diff_runs(vllm_raw, vllm_raw)
+        self.assertTrue(res_vllm["is_pass"])
+        self.assertEqual(res_vllm["baseline"]["total_requests"], 4)
+        self.assertAlmostEqual(res_vllm["baseline"]["ttft_ms"]["p50"], 135.0, delta=10.0)
+
+        # Raw sglang bench_serving array
+        sglang_raw = {
+            "metadata": {"engine": "sglang"},
+            "bench_results": [
+                {"ttft": 0.08, "latency": 0.95, "output_len": 45},
+                {"ttft": 0.09, "latency": 1.02, "output_len": 50}
+            ]
+        }
+        res_sglang = diff_runs(sglang_raw, sglang_raw)
+        self.assertTrue(res_sglang["is_pass"])
+        self.assertEqual(res_sglang["baseline"]["total_requests"], 2)
+
 if __name__ == "__main__":
     unittest.main()
