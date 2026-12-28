@@ -103,5 +103,38 @@ class TestInferGateCore(unittest.TestCase):
         self.assertTrue(res_sglang["is_pass"])
         self.assertEqual(res_sglang["baseline"]["total_requests"], 2)
 
+    def test_adapter_guidellm(self):
+        guidellm_raw = {
+            "metadata": {"source": "guidellm"},
+            "benchmarks": [
+                {
+                    "requests": {
+                        "successful": [
+                            {
+                                "timings": {
+                                    "time_to_first_token": 0.11,
+                                    "time_per_output_token": 0.018,
+                                    "request_latency": 1.15
+                                },
+                                "output_tokens": 40
+                            },
+                            {
+                                "timings": {
+                                    "time_to_first_token": 0.13,
+                                    "time_per_output_token": 0.021,
+                                    "request_latency": 1.25
+                                },
+                                "output_tokens": 42
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        res_guidellm = diff_runs(guidellm_raw, guidellm_raw)
+        self.assertTrue(res_guidellm["is_pass"])
+        self.assertEqual(res_guidellm["baseline"]["total_requests"], 2)
+        self.assertAlmostEqual(res_guidellm["baseline"]["ttft_ms"]["p50"], 120.0, delta=10.0)
+
 if __name__ == "__main__":
     unittest.main()
