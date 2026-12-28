@@ -17,6 +17,29 @@ It solves the critical post-run verification bottleneck: **Did an engine upgrade
 
 ---
 
+## GitHub Action Integration (Drop-in CI Gate)
+
+Add InferGate directly into your GitHub Actions workflow in 60 seconds with zero boilerplate:
+
+```yaml
+- name: Evaluate Inference SLO Regression Gate
+  uses: TheMoonlightLabs/infer-gate@master
+  with:
+    baseline: 'artifacts/baseline_vllm.json'
+    candidate: 'artifacts/candidate_vllm.json'
+    ttft-slo-ms: '250'
+    tpot-slo-ms: '35'
+    max-ttft-regress-pct: '10.0'
+    min-goodput: '0.95'
+```
+
+InferGate auto-detects native trace formats from:
+- `vllm bench serve` (`benchmark_serving.py` output JSON)
+- `sglang.bench_serving` (raw result JSON)
+- Native InferGate open-loop JSON traces
+
+---
+
 ## Installation
 
 ```bash
