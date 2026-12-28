@@ -79,7 +79,36 @@ def normalize_trace(raw_data: Any) -> Dict[str, Any]:
             })
         return {"metadata": metadata, "requests": requests}
 
-    # 4. GuideLLM / Generic results array
+    # 4. GuideLLM benchmarks.json report format
+    # Typical schema: {"benchmarks": [{"requests": {"successful": [{"timings": {...}, ...}]}}]}
+    if "benchmarks" in raw_data and isinstance(raw_data["benchmarks"], list):
+        metadata["detected_format"] = "guidellm_benchmarks_report"
+        for bm in raw_data["benchmarks"]:
+            req_breakdown = bm.get("requests", {})
+            successful = req_breakdown.get("successful", []) if isinstance(req_breakdown, dict) else []
+            for req in successful:
+                # Handle either GenerativeRequestStats object or simplified mapping
+                timings = req.get("timings", {})
+                ttft_s = timings.get("time_to_first_token", req.get("time_to_first_token", 0.0))
+                e2e_s = timings.get("request_latency", req.get("request_latency", 0.0))
+                tpot_s = timings.get("time_per_output_token", req.get("time_per_output_token", 0.0))
+                tokens = req.get("output_tokens", req.get("tokens", 1))
+
+                ttft_ms = ttft_s * 1000.0 if ttft_s < 50.0 else ttft_s
+                e2e_ms = e2e_s * 1000.0 if e2e_s < 300.0 else e2e_s
+                tpot_ms = tpot_s * 1000.0 if tpot_s < 10.0 else tpot_s
+
+                requests.append({
+                    "ttft_ms": round(float(ttft_ms), 2),
+                    "tpot_ms": round(float(tpot_ms), 2),
+                    "e2e_latency_ms": round(float(e2e_ms), 2),
+                    "token_count": int(tokens),
+                    "status_code": 200
+                })
+        if requests:
+            return {"metadata": metadata, "requests": requests}
+
+    # 5. Generic results array
     if "results" in raw_data and isinstance(raw_data["results"], list):
         metadata["detected_format"] = "generic_results_list"
         for item in raw_data["results"]:
