@@ -1,0 +1,13 @@
+# InferGate LLM Trace & CI Gate Specification
+
+> Dual-audience machine and human readable guide to InferGate inference benchmarking, trace formats, and SLO verification.
+
+- Primary Repo: https://github.com/TheMoonlightLabs/infer-gate
+- Interactive Web App: https://an-maya-infergate.moonlightlabs.workers.dev
+- CLI Package: `infergate` (Python 3.9+)
+- License: Apache-2.0
+
+## Key Architectural Principles
+1. **Open-Loop Streaming Latency:** Prevents coordinated omission by measuring true arrival intervals rather than closed-loop lockstep requests.
+2. **Non-Parametric Statistical Verification:** Uses Mann-Whitney U test rather than Student's t-test because tail latency distributions in LLM inference are heavy-tailed and non-Gaussian.
+3. **Goodput@SLO Attainment:** Measures simultaneous conformance to TTFT and TPOT thresholds across 100% of successful responses.
