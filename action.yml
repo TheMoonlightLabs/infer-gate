@@ -1,0 +1,87 @@
+name: 'InferGate LLM Inference SLO Regression Gate'
+description: 'Statistically rigorous, fail-closed LLM inference latency regression gate for vLLM, SGLang, GuideLLM, and OpenAI-compatible gateways.'
+author: 'TheMoonlightLabs'
+
+inputs:
+  baseline:
+    description: 'Path to baseline benchmark JSON trace (native, vllm bench serve, or sglang.bench_serving)'
+    required: true
+  candidate:
+    description: 'Path to candidate benchmark JSON trace'
+    required: true
+  ttft-slo-ms:
+    description: 'Target Time To First Token SLO in milliseconds'
+    required: false
+    default: ''
+  tpot-slo-ms:
+    description: 'Target Time Per Output Token SLO in milliseconds'
+    required: false
+    default: ''
+  max-ttft-regress-pct:
+    description: 'Maximum tolerable TTFT P95 regression percentage'
+    required: false
+    default: '10.0'
+  max-tpot-regress-pct:
+    description: 'Maximum tolerable TPOT P95 regression percentage'
+    required: false
+    default: '10.0'
+  min-goodput:
+    description: 'Minimum tolerable Goodput attainment ratio (0.0 to 1.0)'
+    required: false
+    default: '0.95'
+
+outputs:
+  verdict:
+    description: 'PASS or FAIL'
+    value: ${{ steps.gate.outputs.verdict }}
+  ttft-delta-pct:
+    description: 'Percentage shift in TTFT P95'
+    value: ${{ steps.gate.outputs.ttft_delta_pct }}
+  tpot-delta-pct:
+    description: 'Percentage shift in TPOT P95'
+    value: ${{ steps.gate.outputs.tpot_delta_pct }}
+  ttft-p-value:
+    description: 'Mann-Whitney U statistical significance p-value for TTFT'
+    value: ${{ steps.gate.outputs.ttft_p_val }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Run InferGate Regression Gate
+      id: gate
+      shell: bash
+      run: |
+        python3 -m pip install --quiet --upgrade pip
+        python3 -m pip install --quiet "${{ github.action_path }}"
+
+        CMD="infergate diff --baseline ${{ inputs.baseline }} --candidate ${{ inputs.candidate }} --max-ttft-regress-pct ${{ inputs.max-ttft-regress-pct }} --max-tpot-regress-pct ${{ inputs.max-tpot-regress-pct }} --min-goodput ${{ inputs.min-goodput }}"
+
+        if [ -n "${{ inputs.ttft-slo-ms }}" ]; then
+          CMD="$CMD --ttft-slo-ms ${{ inputs.ttft-slo-ms }}"
+        fi
+
+        if [ -n "${{ inputs.tpot-slo-ms }}" ]; then
+          CMD="$CMD --tpot-slo-ms ${{ inputs.tpot-slo-ms }}"
+        fi
+
+        echo "Executing: $CMD"
+        $CMD --format json > /tmp/infergate_result.json || true
+        cat /tmp/infergate_result.json
+
+        VERDICT=$(python3 -c "import json; d=json.load(open('/tmp/infergate_result.json')); print('PASS' if d.get('is_pass') else 'FAIL')")
+        TTFT_DELTA=$(python3 -c "import json; d=json.load(open('/tmp/infergate_result.json')); print(d.get('shifts', {}).get('ttft_p95_shift_pct', 0.0))")
+        TPOT_DELTA=$(python3 -c "import json; d=json.load(open('/tmp/infergate_result.json')); print(d.get('shifts', {}).get('tpot_p95_shift_pct', 0.0))")
+        TTFT_P=$(python3 -c "import json; d=json.load(open('/tmp/infergate_result.json')); print(d.get('ttft_mann_whitney_p', 1.0))")
+
+        echo "verdict=$VERDICT" >> $GITHUB_OUTPUT
+        echo "ttft_delta_pct=$TTFT_DELTA" >> $GITHUB_OUTPUT
+        echo "tpot_delta_pct=$TPOT_DELTA" >> $GITHUB_OUTPUT
+        echo "ttft_p_val=$TTFT_P" >> $GITHUB_OUTPUT
+
+        # Re-run CLI to exit with code 0 or 1 for native CI break
+        $CMD
