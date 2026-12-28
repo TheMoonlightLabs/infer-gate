@@ -104,7 +104,19 @@ infergate summary baseline_vllm_v0.6.2.json
 
 ---
 
-## GitHub Actions CI Workflow Example
+## Native Formats Supported
+
+InferGate automatically detects and ingests outputs from major inference evaluation frameworks without manual data conversions:
+- **GuideLLM Reports:** Native ingestion of `benchmarks.json` report schemas (`vllm-project/guidellm`).
+- **vLLM Benchmark Serving:** Array formats produced by `vllm bench serve` / `benchmark_serving.py` (`ttfts`, `itls`, `latencies`, `generated_tokens`).
+- **SGLang Serving Benchmarks:** Standard records emitted by `sglang.bench_serving` (`bench_results`).
+- **Canonical OpenAI Traces:** Wire-level streaming timestamp arrays.
+
+---
+
+## GitHub Actions Drop-in CI Action
+
+Use InferGate directly in your GitHub Actions workflows with zero installation boilerplate:
 
 ```yaml
 name: Inference Serving SLO Gate
@@ -115,34 +127,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Evaluate Inference SLO Regression
+        uses: TheMoonlightLabs/infer-gate@master
         with:
-          python-version: "3.11"
-      - name: Install InferGate
-        run: pip install git+https://github.com/TheMoonlightLabs/infer-gate.git
-      - name: Run Benchmark SLO Diff
-        run: |
-          infergate diff \
-            --baseline .ci/benchmarks/baseline.json \
-            --candidate latest_run.json \
-            --max-ttft-regress-pct 8.0 \
-            --ttft-slo-ms 200 \
-            --format markdown \
-            --output diff_report.md
-      - name: Post PR Comment
-        if: always()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const body = fs.readFileSync('diff_report.md', 'utf8');
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: body
-            });
+          baseline: '.ci/benchmarks/baseline_guidellm.json'
+          candidate: 'latest_run.json'
+          ttft-slo-ms: '250'
+          tpot-slo-ms: '35'
+          max-ttft-regress-pct: '10.0'
+          min-goodput: '0.95'
 ```
 
 ---
