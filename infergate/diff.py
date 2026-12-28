@@ -1,6 +1,7 @@
 import json
 from typing import Dict, Any, List
 from .stats import percentile, bootstrap_ci, mann_whitney_u_test, compute_goodput
+from .adapters import normalize_trace
 
 def extract_metric_series(data: Dict[str, Any], metric_name: str) -> List[float]:
     """Extract list of numbers for a metric from native InferGate trace or GuideLLM trace."""
@@ -69,12 +70,15 @@ def diff_runs(
 ) -> Dict[str, Any]:
     """
     Diffs candidate vs baseline run.
+    Auto-detects and normalizes raw vLLM, SGLang, and GuideLLM formats.
     Evaluates fail-closed regression conditions:
     1. Candidate TTFT P95 increased by more than max_ttft_p95_regression_pct
     2. Candidate TPOT P95 increased by more than max_tpot_p95_regression_pct
     3. Candidate Goodput attainment dropped below min_goodput_attainment
     4. Statistically significant regression via Mann-Whitney U test (p < 0.05)
     """
+    baseline_data = normalize_trace(baseline_data)
+    candidate_data = normalize_trace(candidate_data)
     slo_config = slo_config or {}
     base_summary = summarize_run(baseline_data, slo_config)
     cand_summary = summarize_run(candidate_data, slo_config)
