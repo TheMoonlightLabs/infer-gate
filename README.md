@@ -2,6 +2,8 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-green.svg)](https://www.python.org/)
+[![SLA](https://app-radar.sorcora.com/badge.svg?url=https%3A%2F%2Fan-maya-infergate.moonlightlabs.workers.dev%2Fhealth)](https://app-radar.sorcora.com/)
+[![Uptime](https://healthchecks.io/b/2/e1f0ea8e-3030-46dd-9ad2-8b659b2f6b90.svg)](https://healthchecks.io)
 
 **InferGate** is a statistically rigorous, fail-closed CI regression gate and trace diff analyzer for LLM inference serving (vLLM, SGLang, Ollama, TGI, and OpenAI-compatible gateways).
 
